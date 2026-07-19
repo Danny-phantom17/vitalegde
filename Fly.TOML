@@ -1,0 +1,33 @@
+# fly.toml — VitalEdge Medical backend
+# Docs: https://fly.io/docs/reference/configuration/
+
+app = "vitaledge-backend"     # change this if that name is already taken —
+                               # Fly app names are global, so you may need
+                               # something like "vitaledge-backend-yourname"
+primary_region = "iad"        # pick the region closest to your customers;
+                               # "iad" = Virginia (US East). Full list:
+                               # https://fly.io/docs/reference/regions/
+
+[build]
+
+[env]
+  PORT = "4000"
+
+# Persistent disk — THIS is what keeps your products.json / orders.json /
+# users.json / admins.json alive across deploys and restarts.
+[mounts]
+  source = "vitaledge_data"
+  destination = "/app/data"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  auto_stop_machines = false   # keep the free machine running instead of
+                                # sleeping — sleeping machines add a cold-
+                                # start delay on the first request after idle
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

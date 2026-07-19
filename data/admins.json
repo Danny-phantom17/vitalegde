@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "name": "Bright Elvis",
+    "email": "clintelvis019@gmail.com",
+    "password": "7436c948543501f7d07008bf92a94f3aeddd2d3a08ff52a6ffd15cdc4a0c4dfa9c6f069726a2ab7e2e6edef601f56276e61dea0147f47ab2f25a65f04b7fd334",
+    "salt": "cb2bb274ebcc4a37ef760e3373b9fcf5",
+    "token": null,
+    "createdAt": "2026-07-11T14:50:15.998Z"
+  }
+]

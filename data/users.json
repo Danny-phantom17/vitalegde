@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "name": "dani effiong",
+    "email": "goddyer@gmail.com",
+    "password": "c4765de6c5208b1cd18bc53767d662620cddcc12d96d0117c671380a7fa95141ffdf17b9653466d78a67b6157d568ab1304090eebea8c6ee8c370dabf21cced4",
+    "salt": "2621ec1525dd9c2109bec4e03202f765",
+    "token": "11084e743ce50b7d016bd14923e106f93970adb0e4355b402141e9357e767076",
+    "createdAt": "2026-07-13T21:35:37.446Z"
+  },
+  {
+    "id": 2,
+    "name": "t y",
+    "email": "faitful21@gmail.com",
+    "password": "7d1308213d239830837fb3a25ac6b198f6b26bcda8b8b07685731401d82ca2b716cb0502f0aa80c3e32f07ddf4b7aaadaec5af74507e589480b37ee6c16be7cd",
+    "salt": "4c33f2ce9f1d39e0d26c9595dcb5ee47",
+    "token": "73b5e41064fc64d5a65929245ea39e1773f05cee7228bc5dd89aa67a555813cf",
+    "createdAt": "2026-07-13T23:56:21.400Z"
+  }
+]
