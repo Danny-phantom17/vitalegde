@@ -12,7 +12,7 @@
    ============================================================ */
 
 const crypto = require("crypto");
-const { readDb, writeDb } = require("./db");
+const { readDb, writeDb } = require("./temp");
 
 function hashPassword(password, salt) {
   return crypto.scryptSync(password, salt, 64).toString("hex");
