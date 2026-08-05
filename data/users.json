@@ -5,7 +5,7 @@
     "email": "goddyer@gmail.com",
     "password": "c4765de6c5208b1cd18bc53767d662620cddcc12d96d0117c671380a7fa95141ffdf17b9653466d78a67b6157d568ab1304090eebea8c6ee8c370dabf21cced4",
     "salt": "2621ec1525dd9c2109bec4e03202f765",
-    "token": "11084e743ce50b7d016bd14923e106f93970adb0e4355b402141e9357e767076",
+    "token": null,
     "createdAt": "2026-07-13T21:35:37.446Z"
   },
   {
@@ -14,7 +14,16 @@
     "email": "faitful21@gmail.com",
     "password": "7d1308213d239830837fb3a25ac6b198f6b26bcda8b8b07685731401d82ca2b716cb0502f0aa80c3e32f07ddf4b7aaadaec5af74507e589480b37ee6c16be7cd",
     "salt": "4c33f2ce9f1d39e0d26c9595dcb5ee47",
-    "token": "73b5e41064fc64d5a65929245ea39e1773f05cee7228bc5dd89aa67a555813cf",
+    "token": null,
     "createdAt": "2026-07-13T23:56:21.400Z"
+  },
+  {
+    "id": 3,
+    "name": "Faith George",
+    "email": "faithygeorge254@gmail.com",
+    "password": "163ea018b5d3637332e1a45e2ff4d4ac66755afa92c3f13298ecb245bb8da1a6f73556578a10880d98224bceee726c6acc3e0865c578cbf332c6e38463fbb37d",
+    "salt": "f74f05c1704cadf76047b19e43522329",
+    "token": "03f9cf3152e2814ac4088941e000d30ec3e246fb236d4ad1afedac79434e5411",
+    "createdAt": "2026-08-05T13:46:28.650Z"
   }
 ]

@@ -8,7 +8,7 @@
     "oldPrice": 79.99,
     "rating": 4.8,
     "img": "whey.jpeg",
-    "stock": 40,
+    "stock": 42,
     "featured": true
   },
   {
@@ -20,7 +20,7 @@
     "oldPrice": 69.99,
     "rating": 4.9,
     "img": "testo-max.jpeg",
-    "stock": 22,
+    "stock": 26,
     "featured": true
   },
   {
@@ -32,7 +32,7 @@
     "oldPrice": 34.99,
     "rating": 4.8,
     "img": "creatine.jpeg",
-    "stock": 58,
+    "stock": 59,
     "featured": true
   },
   {
@@ -44,7 +44,7 @@
     "oldPrice": 64.99,
     "rating": 4.9,
     "img": "vitai-.jpeg",
-    "stock": 62,
+    "stock": 66,
     "featured": true
   },
   {

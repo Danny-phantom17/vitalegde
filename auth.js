@@ -1,306 +1,161 @@
 /* ============================================================
-   auth.js
-   VitalEdge Medical Frontend Authentication
-   Works with your Node.js backend
+   auth.js - Customer authentication handlers for the API.
+   Passwords are stored as scrypt hashes with a per-user salt.
+   ============================================================ */
 
-   Backend Endpoints
-   POST   /api/auth/register
-   POST   /api/auth/login
-   GET    /api/auth/me
-   POST   /api/auth/logout
-============================================================ */
+const crypto = require("crypto");
+const { readDb, writeDb } = require("./db");
 
-const API_URL = "http://localhost:4000/api/auth";
-
-/* -----------------------------------------------------------
-   Register
------------------------------------------------------------- */
-async function registerRequest(name, email, password) {
-
-    try {
-
-        const response = await fetch(`${API_URL}/register`, {
-
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                name,
-                email,
-                password
-            })
-
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-
-            return {
-                ok: false,
-                error: data.error || "Registration failed"
-            };
-
-        }
-
-        localStorage.setItem("token", data.token);
-        localStorage.setItem("user", JSON.stringify(data.user));
-
-        return {
-            ok: true,
-            user: data.user,
-            token: data.token
-        };
-
-    }
-
-    catch (err) {
-
-        console.error(err);
-
-        return {
-            ok: false,
-            error: "Unable to connect to server."
-        };
-
-    }
-
+function hashPassword(password, salt) {
+  return crypto.scryptSync(password, salt, 64).toString("hex");
 }
 
-
-/* -----------------------------------------------------------
-   Login
------------------------------------------------------------- */
-async function loginRequest(email, password) {
-
-    try {
-
-        const response = await fetch(`${API_URL}/login`, {
-
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                email,
-                password
-            })
-
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-
-            return {
-                ok: false,
-                error: data.error || "Incorrect email or password"
-            };
-
-        }
-
-        localStorage.setItem("token", data.token);
-        localStorage.setItem("user", JSON.stringify(data.user));
-
-        return {
-            ok: true,
-            user: data.user,
-            token: data.token
-        };
-
-    }
-
-    catch (err) {
-
-        console.error(err);
-
-        return {
-            ok: false,
-            error: "Unable to connect to server."
-        };
-
-    }
-
+function generateToken() {
+  return crypto.randomBytes(32).toString("hex");
 }
 
-
-/* -----------------------------------------------------------
-   Get Logged-in User
------------------------------------------------------------- */
-async function getCurrentUser() {
-
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-
-        return null;
-
-    }
-
-    try {
-
-        const response = await fetch(`${API_URL}/me`, {
-
-            method: "GET",
-
-            headers: {
-                "x-auth-token": token
-            }
-
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
-
-            return null;
-
-        }
-
-        localStorage.setItem("user", JSON.stringify(data.user));
-
-        return data.user;
-
-    }
-
-    catch (err) {
-
-        console.error(err);
-
-        return null;
-
-    }
-
+function readRequestBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", chunk => { raw += chunk; });
+    req.on("end", () => {
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on("error", reject);
+  });
 }
 
-
-/* -----------------------------------------------------------
-   Logout
------------------------------------------------------------- */
-async function logout() {
-
-    const token = localStorage.getItem("token");
-
-    if (token) {
-
-        try {
-
-            await fetch(`${API_URL}/logout`, {
-
-                method: "POST",
-
-                headers: {
-                    "x-auth-token": token
-                }
-
-            });
-
-        }
-
-        catch (err) {
-
-            console.error(err);
-
-        }
-
-    }
-
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
-    window.location.href = "login.html";
-
+function sendJSON(res, statusCode, payload) {
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, x-admin-token, x-auth-token",
+  });
+  res.end(JSON.stringify(payload));
 }
 
-
-/* -----------------------------------------------------------
-   Helpers
------------------------------------------------------------- */
-
-function getToken() {
-
-    return localStorage.getItem("token");
-
+function publicUser(user) {
+  const { password, salt, token, ...safe } = user;
+  return safe;
 }
 
-
-function getUser() {
-
-    const user = localStorage.getItem("user");
-
-    return user ? JSON.parse(user) : null;
-
+function findUserByToken(token) {
+  if (!token) return null;
+  const users = readDb("users");
+  return users.find(u => u.token === token) || null;
 }
 
+// POST /api/auth/register
+async function register(req, res) {
+  let body;
+  try {
+    body = await readRequestBody(req);
+  } catch {
+    return sendJSON(res, 400, { error: "Invalid JSON body" });
+  }
 
-function isLoggedIn() {
+  const name = String(body.name || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
 
-    return !!localStorage.getItem("token");
+  if (!name || !email || !password) {
+    return sendJSON(res, 400, { error: "name, email, and password are required" });
+  }
+  if (!email.includes("@")) {
+    return sendJSON(res, 400, { error: "Enter a valid email address" });
+  }
+  if (password.length < 6) {
+    return sendJSON(res, 400, { error: "Password must be at least 6 characters" });
+  }
 
+  const users = readDb("users");
+  if (users.some(u => String(u.email).toLowerCase() === email)) {
+    return sendJSON(res, 409, { error: "An account with this email already exists" });
+  }
+
+  const salt = crypto.randomBytes(16).toString("hex");
+  const newUser = {
+    id: users.length > 0 ? Math.max(...users.map(u => Number(u.id) || 0)) + 1 : 1,
+    name,
+    email,
+    password: hashPassword(password, salt),
+    salt,
+    token: generateToken(),
+    createdAt: new Date().toISOString(),
+  };
+
+  users.push(newUser);
+  writeDb("users", users);
+
+  sendJSON(res, 201, { user: publicUser(newUser), token: newUser.token });
 }
 
+// POST /api/auth/login
+async function login(req, res) {
+  let body;
+  try {
+    body = await readRequestBody(req);
+  } catch {
+    return sendJSON(res, 400, { error: "Invalid JSON body" });
+  }
 
-/* -----------------------------------------------------------
-   Protect Pages
------------------------------------------------------------- */
-async function requireLogin() {
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
 
-    const user = await getCurrentUser();
+  if (!email || !password) {
+    return sendJSON(res, 400, { error: "email and password are required" });
+  }
 
-    if (!user) {
+  const users = readDb("users");
+  const user = users.find(u => String(u.email).toLowerCase() === email);
+  if (!user) {
+    return sendJSON(res, 401, { error: "Incorrect email or password" });
+  }
 
-        window.location.href = "login.html";
+  const attemptedHash = hashPassword(password, user.salt);
+  if (attemptedHash !== user.password) {
+    return sendJSON(res, 401, { error: "Incorrect email or password" });
+  }
 
-    }
+  user.token = generateToken();
+  writeDb("users", users);
 
+  sendJSON(res, 200, { user: publicUser(user), token: user.token });
 }
 
+// GET /api/auth/me
+function me(req, res) {
+  const user = findUserByToken(req.headers["x-auth-token"]);
+  if (!user) return sendJSON(res, 401, { error: "Invalid or expired session" });
 
-/* -----------------------------------------------------------
-   Auto-load user if token exists
------------------------------------------------------------- */
-window.addEventListener("load", async () => {
+  sendJSON(res, 200, { user: publicUser(user) });
+}
 
-    if (localStorage.getItem("token")) {
+// POST /api/auth/logout
+function logout(req, res) {
+  const token = req.headers["x-auth-token"];
+  const users = readDb("users");
+  const user = token ? users.find(u => u.token === token) : null;
 
-        await getCurrentUser();
+  if (user) {
+    user.token = null;
+    writeDb("users", users);
+  }
 
-    }
+  sendJSON(res, 200, { success: true });
+}
 
-});
-
-
-/* -----------------------------------------------------------
-   Export
------------------------------------------------------------- */
-window.registerRequest = registerRequest;
-window.loginRequest = loginRequest;
-window.logout = logout;
-window.getCurrentUser = getCurrentUser;
-window.getToken = getToken;
-window.getUser = getUser;
-window.isLoggedIn = isLoggedIn;
-window.requireLogin = requireLogin;
-
-/* -----------------------------------------------------------
-   Aliases
-   dashboard.html and cart.js call getCustomerUser()/getCustomerToken()
-   — those names never existed here, which is why the dashboard hung
-   on "Loading…" (dashboard.html crashed with a ReferenceError on the
-   undefined call, killing the rest of that script block, including
-   the code that fetches and renders orders) and why checkout kept
-   bouncing back to login.html (cart.js's typeof guard swallowed the
-   ReferenceError and just silently treated every logged-in user as
-   logged out). Aliasing them here fixes both without renaming
-   anything else.
------------------------------------------------------------- */
-window.getCustomerUser = getUser;
-window.getCustomerToken = getToken;
+module.exports = {
+  register,
+  login,
+  me,
+  logout,
+  findUserByToken,
+  hashPassword,
+};
